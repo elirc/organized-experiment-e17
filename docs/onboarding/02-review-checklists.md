@@ -215,3 +215,12 @@ Subtle bugs a junior dev might miss:
 - Any path that creates or resolves moderation state.
 - Any change to `CurrentUser` shape or the relations loaded for it.
 - Any new entry point that bypasses existing `src/lib/*` services.
+
+## Known Instances In This Snapshot (verified against the code)
+Each item below is a live example of a checklist point above, with file:line evidence.
+
+- **Reply parent is never validated.** `createReply` (`src/lib/forum-core.ts:631-695`) writes `input.parentPostId` straight into `post.create` (`:651-659`). It never checks that the parent exists, or that it belongs to the same topic. A reply can therefore point at a post in another topic. `notifyPostParticipants` (`:226-245`) then tells that post's author "Someone replied to your post in <this topic>". A nonexistent id is caught, if at all, only by the database foreign key on `parentPostId`, which surfaces as a generic 400. The canonical repo (`elirc/e17`) later added this guard. This snapshot does not have it.
+- **Reply position is read-then-write.** The next `position` is `max + 1` from a `findFirst` inside the transaction (`:645-659`). The schema has only `@@index([topicId, position])`, not a unique constraint (`prisma/schema.prisma`, `model Post`), so two concurrent replies can get the same position.
+- **Every API error is a 400.** `fail(error, status = 400)` (`src/lib/api.ts:9-11`) is used for everything, including `requireApiUser`'s "Authentication required." (`:14-20`) and Prisma "not found" errors. A client cannot tell 401 from 404 from a validation failure.
+- **Side effects after commit, with no retry.** In `createReply`, notifications, trust recalculation and the audit log run after the transaction (`:677-692`). If any of them throws, `POST /api/posts` returns 400 for a post that was in fact created, and a client retry posts a duplicate.
+- **Closed topics still accept edits.** `editPost` (`:697-739`) lets the author or a category moderator edit, but never checks `topic.state`. That may be intended, so ask before changing it.

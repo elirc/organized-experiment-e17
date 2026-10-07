@@ -1,5 +1,7 @@
 # Codebase Map
 
+> Snapshot note: this repo is an organized snapshot of `elirc/e17`. Its code and onboarding docs match that repo, with one exception: `elirc/e17` later added a same-topic parent-post guard to `createReply` in `src/lib/forum-core.ts`. That repo's refinements went only into its `astraupskill/` course, which is absent here, so there was nothing to port. Senior findings from that course were re-verified against this code and added to `02-review-checklists.md` under "Known Instances In This Snapshot".
+
 ## What Kind Of Application This Is
 This repository contains a modern full-stack web forum built with Next.js, React Server Components, Prisma, and SQLite.
 
